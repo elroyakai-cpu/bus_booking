@@ -1,0 +1,43 @@
+# ─────────────────────────────────────────────────────────────
+# busgo.service — systemd unit file for Gunicorn
+#
+# Install:
+#   sudo cp busgo.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable busgo
+#   sudo systemctl start busgo
+# ─────────────────────────────────────────────────────────────
+
+[Unit]
+Description=BusGo — Gunicorn WSGI Server
+After=network.target mariadb.service
+Wants=mariadb.service
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/path/to/bus_booking
+
+# Load environment variables from .env
+EnvironmentFile=/path/to/bus_booking/.env
+Environment=FLASK_ENV=production
+
+ExecStart=/path/to/venv/bin/gunicorn \
+    wsgi:app \
+    --workers 4 \
+    --worker-class sync \
+    --bind unix:/tmp/busgo.sock \
+    --timeout 120 \
+    --access-logfile /var/log/busgo/access.log \
+    --error-logfile  /var/log/busgo/error.log \
+    --log-level info \
+    --capture-output
+
+ExecReload=/bin/kill -s HUP $MAINPID
+KillMode=mixed
+TimeoutStopSec=10
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
